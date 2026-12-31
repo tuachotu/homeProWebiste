@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Link,
+  Navigate,
   Route,
   Routes,
   useLocation,
@@ -11,6 +12,7 @@ import {
 import { type Api, type Home, type Person, type Photo } from './api'
 import { Save, Pager } from './Controls'
 import Property from './Property'
+import AllHomes from './AllHomes'
 
 function Directory({ api }: { api: Api }) {
   const navigate = useNavigate()
@@ -71,7 +73,7 @@ export default function Workspace({ api, person, role }: Access) {
   }, [location.key])
   const admin = role === 'AD'
   const base = admin ? '/admin' : '/homes'
-  const title = admin ? 'Assigned Homes' : 'My Homes'
+  const title = admin ? 'All Homes' : 'My Homes'
   return (
     <main>
       <nav className="workspace-links" aria-label="Workspace">
@@ -98,25 +100,22 @@ export default function Workspace({ api, person, role }: Access) {
         <Routes>
           {admin && (
             <>
+              <Route path="/admin" element={<AllHomes api={api} />} />
               <Route path="/admin/owners" element={<Directory api={api} />} />
               <Route
-                path="/admin/owners/:ownerId"
-                element={<Profile api={api} actor={person} />}
+                path="/admin/owners/:ownerId/*"
+                element={<Profile api={api} />}
               />
             </>
           )}
-          <Route
-            path={base + '/*'}
-            element={
-              <Homes
-                api={api}
-                actor={person}
-                admin={admin}
-                base={base}
-                title={title}
-              />
-            }
-          />
+          {admin ? (
+            <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
+          ) : (
+            <Route
+              path="/homes/*"
+              element={<Homes api={api} actor={person} />}
+            />
+          )}
         </Routes>
       </div>
     </main>
@@ -165,14 +164,10 @@ function RegisterHome({ api, ownerId }: { api: Api; ownerId?: string }) {
   )
 }
 
-function Profile({ api, actor }: { api: Api; actor: Person }) {
+function Profile({ api }: { api: Api }) {
   const { ownerId } = useParams()
   const location = useLocation()
-  const [profile, setProfile] = useState<{
-    owner: Person
-    assigned: Home[]
-    count: number
-  }>()
+  const [profile, setProfile] = useState<{ owner: Person; homes: Home[] }>()
   const [error, setError] = useState('')
   useEffect(() => {
     if (!ownerId || !/^[\da-f-]{36}$/i.test(ownerId)) {
@@ -182,37 +177,46 @@ function Profile({ api, actor }: { api: Api; actor: Person }) {
     Promise.all([
       api<Person>('/users/' + ownerId),
       api<Home[]>('/homes?userId=' + ownerId),
-      api<Home[]>('/homes?userId=' + actor.id),
     ])
-      .then(([owner, owned, mine]) =>
-        setProfile({
-          owner,
-          assigned: mine.filter((h) => owned.some((o) => o.id === h.id)),
-          count: owned.length,
-        }),
-      )
+      .then(([owner, homes]) => setProfile({ owner, homes }))
       .catch((e) => setError(e.message))
-  }, [api, ownerId, actor.id])
+  }, [api, ownerId])
   if (error) return <p role="alert">{error}</p>
   if (!profile) return <p>Loading homeowner…</p>
+  const base = '/admin/owners/' + ownerId
+  const { owner, homes } = profile
   return (
-    <>
-      <h1>{profile.owner.name || 'Homeowner'}</h1>
-      <p>{profile.owner.id}</p>
-      {location.state?.registered && (
-        <p role="status">Home registered for this homeowner.</p>
-      )}
-      {profile.count === 0 ? (
-        <>
-          <p>No home registered.</p>
-          <RegisterHome api={api} ownerId={ownerId} />
-        </>
-      ) : profile.assigned.length ? (
-        <HomeCards api={api} homes={profile.assigned} base="/admin" />
-      ) : (
-        <p>This homeowner has a home outside your assignments.</p>
-      )}
-    </>
+    <Routes>
+      <Route
+        index
+        element={
+          <>
+            <h1>{owner.name || 'Homeowner'}</h1>
+            <p>{owner.id}</p>
+            {location.state?.registered && (
+              <p role="status">Home registered for this homeowner.</p>
+            )}
+            {homes.length ? (
+              <HomeCards api={api} homes={homes} base={base} />
+            ) : (
+              <>
+                <p>No home registered.</p>
+                <RegisterHome api={api} ownerId={ownerId} />
+              </>
+            )}
+          </>
+        }
+      />
+      <Route
+        path=":homeId/*"
+        element={
+          <>
+            <Link to={base}>← {owner.name || 'Homeowner'}</Link>
+            <Property api={api} homes={homes} ownerPath={base} />
+          </>
+        }
+      />
+    </Routes>
   )
 }
 
@@ -274,19 +278,8 @@ function HomeCards({
   )
 }
 
-function Homes({
-  api,
-  actor,
-  base,
-  admin,
-  title,
-}: {
-  api: Api
-  actor: Person
-  base: string
-  admin: boolean
-  title: string
-}) {
+function Homes({ api, actor }: { api: Api; actor: Person }) {
+  const base = '/homes'
   const [homes, setHomes] = useState<Home[]>()
   const [error, setError] = useState('')
   useEffect(() => {
@@ -296,18 +289,16 @@ function Homes({
   }, [api, actor.id])
   if (error) return <p role="alert">{error}</p>
   if (!homes) return <p>Loading homes…</p>
-  const visible = admin ? homes : homes.filter((h) => h.role === 'owner')
+  const visible = homes.filter((h) => h.role === 'owner')
   return (
     <Routes>
       <Route
         index
         element={
           <>
-            <h1>{title}</h1>
+            <h1>My Homes</h1>
             {visible.length ? (
               <HomeCards api={api} homes={visible} base={base} />
-            ) : admin ? (
-              <p>No homes are assigned to you.</p>
             ) : (
               <>
                 <p>No home registered.</p>

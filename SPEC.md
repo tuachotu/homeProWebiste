@@ -7,7 +7,7 @@ The login page is at `/`. The homepage combines the HomePro branding, login and 
 The selector defaults to Home Owner. Expert is disabled. The selected role is a tab-scoped preference. Firebase email/password sign-in supplies an ID token for GET /api/users/login. The selected role must match an exact entry in the returned comma-separated roleType. Sign out to change roles. A 401 triggers one forced refresh and retry. Continued rejection ends the session.
 
 - Home Owner (HO) opens /homes. My Homes shows only the authenticated user's links with role owner. Registration for self omits userId.
-- Admin (AD) opens /admin. Assigned Homes uses the authenticated admin's own links. The separate /admin/owners directory supports onboarding. A profile links to a property only when the property is also in the admin's own list.
+- Admin (AD) opens /admin. All Homes pages through the HO directory and combines each homeowner’s returned homes by home ID. It shows available homeowner names and links to homeowner-scoped details. Failed lookups trigger an incomplete-list warning. Homes without a listed homeowner cannot be discovered through the current per-user API. The separate /admin/owners directory supports onboarding. The profile shows all homes returned for the selected homeowner. Routes under /admin/owners/:ownerId/:homeId use that homeowner’s list, including after a refresh. Each operation remains subject to API authorization.
 - Home details resolve the ID against the role-specific list before requesting inventory or photos. The backend still enforces access independently. It receives a Firebase token and does not scope a multi-role account to the selected UI role.
 
 ## Shared home details
