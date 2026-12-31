@@ -119,11 +119,8 @@ This project uses standard Vite configuration with:
 - Hot module replacement (HMR)
 
 ### Deployment
-The project can be deployed to any static hosting service:
-```bash
-npm run build
-# Deploy the 'dist' folder to your hosting service
-```
+
+The frontend at [home-pro.tech](https://home-pro.tech/) serves a static Vite build. See the [release and rollback guide](FRONTEND_RELEASE.md) for local validation, read-only previews, approval requirements and recovery. The utility is manual. It does not run on a push or merge.
 
 ## 🤝 Contributing
 
