@@ -972,3 +972,11 @@ body {
     font-size: 0.7rem;
   }
 }
+.brand-return {
+  position:fixed;
+  top:1rem;
+  left:1.5rem;
+  width:64px;
+  overflow:hidden;
+}
+.brand-return img {display:block;width:132px;margin-left:-34px}

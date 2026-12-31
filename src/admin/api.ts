@@ -33,11 +33,14 @@ export type Item = {
   name: string
   type: string
   is_emergency: boolean
+  photo_count?: number
+  primary_photo_url?: string
   data: Record<string, unknown>
 }
 export type Photo = {
   id: string
   url: string
+  is_primary?: boolean
   file_name: string
   caption?: string
 }

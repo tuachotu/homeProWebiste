@@ -49,11 +49,15 @@ HomePro connects homeowners with trusted experts and AI-powered insights to prov
 
 4. Open your browser and navigate to `http://localhost:3000`
 
-## Administrator access
+## Sign in
 
-Public pages run without Firebase configuration. For the admin area, copy `.env.example` to `.env.local` and fill in the four Firebase Web App values (apiKey, projectId, authDomain and appId). Restart Vite. All VITE_ values are public in the browser bundle. Never supply a service account, private key, bearer token or account password through these variables.
+Public pages run without Firebase configuration. For the shared login, copy `.env.example` to `.env.local` and fill in the four Firebase Web App values (apiKey, projectId, authDomain and appId). Restart Vite. All VITE_ values are public in the browser bundle. Never supply a service account, private key, bearer token or account password through these variables.
 
-Start the compatible Scala service on http://localhost:2107/ and open http://localhost:3000/admin. Use an existing Firebase email/password account with an active AD assignment. The backend can create a homeowner on first login, so use a designated test account. The development server requires port 3000 for CORS. Production builds, including local preview of a production build, target https://home-owners.tech. Do not use preview for local API testing.
+Start the compatible Scala service on http://localhost:2107/ and open http://localhost:3000/. Choose Home Owner (HO) or Admin (AD) above Sign in. Expert is disabled. Use an existing Firebase email/password account with the corresponding active role. Sign out to change roles. Product and Team are linked from the homepage. Join Waitlist opens the existing Tally form.
+
+Home Owner opens My Homes. Admin opens Assigned Homes and can access the homeowner directory. Open a home to reach its red Emergency Items shortcut from any tab.
+
+The backend can create a homeowner on first login, so use a designated test account. The development server requires port 3000 for CORS. Production builds, including local preview of a production build, target https://home-owners.tech. Do not use preview for local API testing.
 
 See [API behavior](SPEC.md) and [browser tests and known limitations](tasks/031-admin.md).
 

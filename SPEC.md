@@ -1,10 +1,20 @@
-# Administrator application
+# HomePro role-based access
 
-The public routes retain their original content. The Admin link opens a separate lazy-loaded React Router area at `/admin`. Homeowner, home and item URLs use application IDs. Item detail uses the selected inventory page.
+The login page is at `/`. The homepage combines the HomePro branding, login and a separate waitlist link. Product, Team and the pitch deck retain their routes. Signed-out visits to protected routes redirect to login.
 
 ## Access
 
-Firebase email/password sign-in persists for the browser tab. The client sends a Firebase ID token as a bearer token to GET /api/users/login. Only an exact AD entry in the comma-separated roleType opens the directory. A 401 triggers one forced refresh and retry. Continued rejection ends the session. The backend authorizes each operation independently.
+The selector defaults to Home Owner. Expert is disabled. The selected role is a tab-scoped preference. Firebase email/password sign-in supplies an ID token for GET /api/users/login. The selected role must match an exact entry in the returned comma-separated roleType. Sign out to change roles. A 401 triggers one forced refresh and retry. Continued rejection ends the session.
+
+- Home Owner (HO) opens /homes. My Homes shows only the authenticated user's links with role owner. Registration for self omits userId.
+- Admin (AD) opens /admin. Assigned Homes uses the authenticated admin's own links. The separate /admin/owners directory supports onboarding. A profile links to a property only when the property is also in the admin's own list.
+- Home details resolve the ID against the role-specific list before requesting inventory or photos. The backend still enforces access independently. It receives a Firebase token and does not scope a multi-role account to the selected UI role.
+
+## Shared home details
+
+Overview, Inventory, Photos and Support share a sticky Emergency Items link. The count comes from stats.emergency_items. The shortcut sends emergency=true to the paginated inventory endpoint, including when the count is zero. Items show available photos and readable attributes. Opening an item preserves the filter and page.
+
+The Postman examples define optional appliance brand, model, purchase date and warranty, utility control location, type and size, and room size, window count and flooring. Other types use plain text stored under description inside the existing data object. This is a frontend convention. Structured values display as labels, lists and text.
 
 ## Data and permissions
 

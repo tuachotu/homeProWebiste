@@ -1,46 +1,40 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
 import './App.css'
 import Navigation from './components/Navigation'
-import Home from './components/Home'
 import Product from './components/Product'
 import Team from './components/Team'
 import PitchDeck from './components/PitchDeck'
 
-import { lazy, Suspense } from 'react'
+const Portal = lazy(() => import('./admin/Admin'))
 
-const Admin = lazy(() => import('./admin/Admin'))
-
-function App() {
+export default function App() {
   return (
-    <Router>
+    <BrowserRouter>
       <div className="app">
         <Routes>
           <Route
-            path="/admin/*"
-            element={
-              <Suspense fallback={<p>Loading…</p>}>
-                <Admin />
-              </Suspense>
-            }
-          />
-          <Route
-            path="*"
             element={
               <>
                 <Navigation />
-                <Routes>
-                  <Route path="/" element={<Home />} />
-                  <Route path="/product" element={<Product />} />
-                  <Route path="/team" element={<Team />} />
-                  <Route path="/pitch/first" element={<PitchDeck />} />
-                </Routes>
+                <Outlet />
               </>
+            }
+          >
+            <Route path="/product" element={<Product />} />
+            <Route path="/team" element={<Team />} />
+            <Route path="/pitch/first" element={<PitchDeck />} />
+          </Route>
+          <Route
+            path="*"
+            element={
+              <Suspense fallback={<p>Loading…</p>}>
+                <Portal />
+              </Suspense>
             }
           />
         </Routes>
       </div>
-    </Router>
+    </BrowserRouter>
   )
 }
-
-export default App
