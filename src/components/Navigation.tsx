@@ -12,6 +12,9 @@ function Navigation() {
       <Link to="/team" className="nav-button">
         Team
       </Link>
+      <Link to="/admin" className="nav-button">
+        Admin
+      </Link>
     </nav>
   )
 }
