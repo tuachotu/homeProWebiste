@@ -1,27 +1,35 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import homeProLogo from '../assets/homepro-logo.png'
+import Navigation from './Navigation'
 
-function Home() {
+export default function Home({ children }: { children: ReactNode }) {
   return (
-    <section className="hero">
-      <img src={homeProLogo} alt="HomePro" className="hero-logo-img" />
-      <div className="waitlist-card">
-        <p className="waitlist-text">
-          We're building the smarter way to care for your home. Join our waitlist and be the first to know when we launch.
-        </p>
-        <a 
-          href="https://tally.so/r/n9kdjE" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="submit-button"
-        >
-          Join Waitlist
-        </a>
-        <p className="privacy-note">
-          We respect your privacy. No spam, ever.
-        </p>
-      </div>
-    </section>
+    <div className="landing">
+      <Navigation homepage />
+      <main className="landing-layout">
+        <div className="landing-brand">
+          <Link to="/">
+            <img src={homeProLogo} alt="HomePro" />
+          </Link>
+          <p>
+            We're building the smarter way to care for your home. Join our
+            waitlist and be the first to know when we launch.
+          </p>
+        </div>
+        <div className="login">
+          <h1>Sign in</h1>
+          {children}
+          <a
+            href="https://tally.so/r/n9kdjE"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="join-waitlist"
+          >
+            Join Waitlist
+          </a>
+        </div>
+      </main>
+    </div>
   )
 }
-
-export default Home
