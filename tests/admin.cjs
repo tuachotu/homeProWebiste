@@ -23,7 +23,10 @@ const { chromium } = require('playwright-core'),
   page.setDefaultTimeout(4500)
   const id = (n) => '00000000-0000-4000-8000-00000000000' + n
   const owner = { id: id(1), name: 'Demo Homeowner', roleType: 'HO' }
-  let assigned = false,
+  const second = { ...owner, id: id(6), name: 'Taylor Reed' }
+  let dashboardRequests = 0,
+    denyOwnerHomes = false,
+    paginated = false,
     asAdmin = true,
     emergencyQueries = 0,
     expire = false,
@@ -91,15 +94,53 @@ const { chromium } = require('playwright-core'),
     if (p === '/api/users') {
       if (expire) return reply({}, 401)
       if (fail) return reply({}, 500)
-      if (m === 'GET') return reply(users)
+      if (m === 'GET') {
+        if (!asAdmin) errors.push('homeowner accessed directory')
+        if (paginated && u.searchParams.get('limit') === '100') {
+          if (u.searchParams.get('page') === '1')
+            return reply([
+              owner,
+              ...Array.from({ length: 99 }, (_, i) => ({
+                ...owner,
+                id: 'fixture-' + i,
+              })),
+            ])
+          return reply([second])
+        }
+        return reply(users)
+      }
       assert.deepEqual(req.postDataJSON(), { firebaseUid: 'fixture' })
       users.push(owner)
       return reply(owner, 201)
     }
+    if (p.endsWith('/users/' + second.id)) return reply(second)
     if (p.endsWith('/users/' + id(1))) return reply(owner)
     if (p === '/api/homes') {
       if (m === 'GET') {
         const target = u.searchParams.get('userId')
+        if (target === id(9)) dashboardRequests++
+        if (target?.startsWith('fixture-')) return reply([])
+        if (target === second.id)
+          return reply([
+            homes[0],
+            {
+              ...homes[0],
+              id: id(5),
+              name: 'Oak Cottage',
+              address: '4 Oak Lane',
+            },
+          ])
+        if (target === owner.id && denyOwnerHomes) return reply({}, 403)
+        if (asAdmin && target === owner.id && homes.length)
+          return reply([
+            ...homes,
+            {
+              ...homes[0],
+              id: id(7),
+              name: 'Lake House',
+              address: '7 Lake Road',
+            },
+          ])
         if (!asAdmin && target !== owner.id) errors.push('wrong owner')
         if (!asAdmin && homes.length)
           return reply([
@@ -111,7 +152,7 @@ const { chromium } = require('playwright-core'),
               name: 'Other assignment',
             },
           ])
-        return reply(target === id(9) && !assigned ? [] : homes)
+        return reply(target === id(9) ? [] : homes)
       }
       const b = req.postDataJSON()
       assert.equal(b.userId, asAdmin ? id(1) : undefined)
@@ -249,9 +290,10 @@ const { chromium } = require('playwright-core'),
     await see('This account does not have Admin access.')
     role = 'AD, HO'
     await login()
-    await see('No homes are assigned to you.')
+    await see('No homes found.')
     await click('Homeowners')
     await see('No homeowners on this page.')
+    const beforeProfile = dashboardRequests
     await click('Register homeowner')
     await fill('uid', 'fixture')
     await page.locator('form button').click()
@@ -264,14 +306,21 @@ const { chromium } = require('playwright-core'),
       await page.locator('form button').click()
     }
     await register()
-    await see('This homeowner has a home outside your assignments.')
-    await page.goto('http://localhost:3011/admin/' + id(2))
-    await see('Home not found in your assignments.')
-    assigned = true
-    await click('Assigned Homes')
-    await see('View home →')
-    await shot('admin-homes')
-    await click('View home →')
+    await see('Home registered for this homeowner.')
+    await see('Garden House')
+    await see('Lake House')
+    await shot('homeowner-homes')
+    const profileURL = 'http://localhost:3011/admin/owners/' + owner.id
+    await click('Lake House')
+    await page.waitForURL(profileURL + '/' + id(7))
+    await see('Property information')
+    await page.reload()
+    await see('Lake House')
+    await click('← Demo Homeowner')
+    await click('Garden House')
+    await page.waitForURL(profileURL + '/' + id(2))
+    await see('Property information')
+    assert.equal(dashboardRequests, beforeProfile)
     await click('Emergency Items (0)')
     await see('No items are marked for emergencies.')
     await click('Photos')
@@ -309,6 +358,45 @@ const { chromium } = require('playwright-core'),
     await click('Main water shutoff')
     await see('Location')
     await photo()
+    await page.reload()
+    await see('Garage, left wall')
+    await page.getByAltText('Demo photo').waitFor()
+    blocked = true
+    await click('Inventory')
+    await see('You do not have permission to manage this inventory.')
+    await click('Photos')
+    await see('You do not have permission to access these photos.')
+    blocked = false
+    denyOwnerHomes = true
+    await page.reload()
+    await see('You do not have permission for this action.')
+    denyOwnerHomes = false
+    await page.goto(profileURL + '/' + id(8))
+    await see('Home not found or no longer available.')
+    assert.equal(dashboardRequests, beforeProfile)
+    paginated = true
+    await click('All Homes')
+    await see('Oak Cottage')
+    await see('Lake House')
+    assert.equal(await txt('Garden House').count(), 1)
+    await see('Demo Homeowner, Taylor Reed →')
+    assert.equal(dashboardRequests, 0)
+    await shot('admin-homes')
+    await click('Oak Cottage')
+    await page.waitForURL(
+      'http://localhost:3011/admin/owners/' + second.id + '/' + id(5),
+    )
+    await page.reload()
+    await see('Property information')
+    await see('Oak Cottage')
+    paginated = false
+    users.push(second)
+    denyOwnerHomes = true
+    await click('All Homes')
+    await see('Some homes could not be loaded. The list may be incomplete.')
+    await see('Oak Cottage')
+    denyOwnerHomes = false
+    users.pop()
     await click('Sign out')
     asAdmin = false
     role = 'HO'
@@ -317,7 +405,7 @@ const { chromium } = require('playwright-core'),
     assert.equal(await txt('Homeowners').count(), 0)
     assert.equal(await txt('Other assignment').count(), 0)
     await page.goto('http://localhost:3011/homes/' + id(8))
-    await see('Home not found in your assignments.')
+    await see('Home not found or no longer available.')
     await page.goto('http://localhost:3011/admin/owners')
     await page.waitForURL('**/homes')
     await see('View home →')
@@ -358,9 +446,9 @@ const { chromium } = require('playwright-core'),
     await see('Support requests')
     blocked = true
     await click('Inventory')
-    await see('Only a linked owner can manage inventory.')
+    await see('You do not have permission to manage this inventory.')
     await click('Photos')
-    await see('Only a linked owner can view or upload photos.')
+    await see('You do not have permission to access these photos.')
     blocked = false
     await click('Overview')
     await click('Delete home')
@@ -373,7 +461,8 @@ const { chromium } = require('playwright-core'),
     await see('This account does not have Home Owner access.')
     asAdmin = true
     await login()
-    await see('View home →')
+    await see('Garden House')
+    assert.equal(dashboardRequests, 0)
     fail = true
     await click('Homeowners')
     await see('Server error. Refresh before trying again.')

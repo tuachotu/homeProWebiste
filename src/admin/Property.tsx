@@ -26,7 +26,7 @@ function Photos({ api, target }: { api: Api; target: string }) {
       .catch((e) =>
         setError(
           e instanceof Denied
-            ? 'Only a linked owner can view or upload photos.'
+            ? 'You do not have permission to access these photos.'
             : e.message,
         ),
       )
@@ -210,7 +210,7 @@ function Inventory({
       .catch((e) =>
         setError(
           e instanceof Denied
-            ? 'Only a linked owner can manage inventory.'
+            ? 'You do not have permission to manage this inventory.'
             : e.message,
         ),
       )
@@ -292,7 +292,7 @@ export default function Property({
   const home = homes.find((h) => h.id === homeId)
   const [params] = useSearchParams()
   const page = Math.max(1, parseInt(params.get('page') || '1') || 1)
-  if (!home) return <p>Home not found in your assignments.</p>
+  if (!home) return <p>Home not found or no longer available.</p>
   const base = ownerPath + '/' + home.id
   const path = '/homes/' + home.id
   const [tab, itemId] = rest.split('/')
